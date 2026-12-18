@@ -733,6 +733,7 @@ int input_mqtt_rfraw_read(pulse_data_t *data)
     active_pulse = data;
 
     do {
+        fprintf(stderr, "DIAGNOSTIC: entering mg_mgr_poll\n");
         mg_mgr_poll(active_mqtt->mqc->conn->mgr, 1000);
     } while (data->num_pulses == 0);
 
