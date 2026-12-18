@@ -44,6 +44,7 @@ typedef struct mqtt_client {
 
 static void mqtt_client_event(struct mg_connection *nc, int ev, void *ev_data)
 {
+    print_logf(LOG_NOTICE, "MQTT", "DEBUG: MQTT event received: %d", ev);
     // note that while shutting down the ctx is NULL
     mqtt_client_t *ctx = (mqtt_client_t *)nc->user_data;
     // only valid in MG_EV_MQTT_ events
@@ -168,6 +169,7 @@ static mqtt_client_t *mqtt_client_init(struct mg_mgr *mgr, tls_opts_t *tls_opts,
     }
     char const *error_string = NULL;
     ctx->connect_opts.error_string = &error_string;
+    print_logf(LOG_NOTICE, "MQTT", "DEBUG: Connecting to broker %s", ctx->address);
     ctx->conn = mg_connect_opt(mgr, ctx->address, mqtt_client_event, ctx->connect_opts);
     ctx->connect_opts.error_string = NULL;
     if (!ctx->conn) {
@@ -705,6 +707,7 @@ static void rfraw_received(const struct mg_str *topic, const struct mg_str *payl
     print_log(LOG_NOTICE, "MQTT", "RFRAW data parsed successfully");
 }
 
+print_logf(LOG_NOTICE, "MQTT", "DEBUG: Subscribing to topic: %s", topic);
 const char *input_mqtt_rfraw_config(const char *topic)
 {
     if (!active_mqtt)
