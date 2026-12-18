@@ -109,6 +109,7 @@ static void mqtt_client_event(struct mg_connection *nc, int ev, void *ev_data)
         char const *error_string = NULL;
         ctx->connect_opts.error_string = &error_string;
         ctx->conn = mg_connect_opt(nc->mgr, ctx->address, mqtt_client_event, ctx->connect_opts);
+        fprintf(stderr, "DIAGNOSTIC: mg_connect_opt returned %p\n", (void *)ctx->conn);
         ctx->connect_opts.error_string = NULL;
         if (!ctx->conn) {
             print_logf(LOG_WARNING, "MQTT", "MQTT connect (%s) failed%s%s", ctx->address,
@@ -173,7 +174,7 @@ static mqtt_client_t *mqtt_client_init(struct mg_mgr *mgr, tls_opts_t *tls_opts,
     ctx->connect_opts.error_string = &error_string;
     print_logf(LOG_NOTICE, "MQTT", "DEBUG: Connecting to broker %s", ctx->address);
     ctx->conn = mg_connect_opt(mgr, ctx->address, mqtt_client_event, ctx->connect_opts);
-    fprintf(stderr, "DIAGNOSTIC: mg_connect_opt returned %p\n", (void *)mqtt->conn);
+    fprintf(stderr, "DIAGNOSTIC: mg_connect_opt returned %p\n", (void *)ctx->conn);
     ctx->connect_opts.error_string = NULL;
     if (!ctx->conn) {
         print_logf(LOG_FATAL, "MQTT", "MQTT connect (%s) failed%s%s", ctx->address,
