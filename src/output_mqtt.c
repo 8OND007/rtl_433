@@ -669,6 +669,9 @@ static void rfraw_received(const struct mg_str *topic, const struct mg_str *payl
 {
     UNUSED(topic);
 
+    print_logf(LOG_NOTICE, "MQTT", "RFRAW callback invoked, payload length: %u",
+        (unsigned)payload->len);
+    
     char json[4096];
     char buf[4096];
     int n = -1;
