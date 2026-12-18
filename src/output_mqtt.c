@@ -91,7 +91,6 @@ static void mqtt_client_event(struct mg_connection *nc, int ev, void *ev_data)
     case MG_EV_MQTT_SUBACK:
         print_log(LOG_NOTICE, "MQTT", "MQTT Subscription acknowledged.");
         break;
-    case MG_EV_MQTT_MSG:
     case MG_EV_MQTT_PUBLISH: {
         if (!ctx || !msg)
             break;
