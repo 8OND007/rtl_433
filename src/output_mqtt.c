@@ -52,8 +52,6 @@ static void mqtt_client_event(struct mg_connection *nc, int ev, void *ev_data)
 
     //if (ev != MG_EV_POLL)
     //    fprintf(stderr, "MQTT user handler got event %d\n", ev);
-
-    fprintf(stderr, "DIAGNOSTIC: mqtt_client_event ev=%d\n", ev);
     
     switch (ev) {
     case MG_EV_CONNECT: {
@@ -75,12 +73,16 @@ static void mqtt_client_event(struct mg_connection *nc, int ev, void *ev_data)
         break;
     }
     case MG_EV_MQTT_CONNACK:
+        if (!ctx || !msg)
+            break;
+
         if (msg->connack_ret_code != MG_EV_MQTT_CONNACK_ACCEPTED) {
-            print_logf(LOG_WARNING, "MQTT", "MQTT Connection error: %u", msg->connack_ret_code);
-        }
-        else {
+            print_logf(LOG_WARNING, "MQTT",
+                    "MQTT Connection error: %u", msg->connack_ret_code);
+        } else {
             print_log(LOG_NOTICE, "MQTT", "MQTT Connection established.");
-            mg_mqtt_subscribe(nc, ctx->subscriptions, ctx->num_subscriptions, ++ctx->message_id);
+            mg_mqtt_subscribe(nc, ctx->subscriptions,
+                    ctx->num_subscriptions, ++ctx->message_id);
         }
         break;
     case MG_EV_MQTT_PUBACK:
@@ -89,11 +91,19 @@ static void mqtt_client_event(struct mg_connection *nc, int ev, void *ev_data)
     case MG_EV_MQTT_SUBACK:
         print_log(LOG_NOTICE, "MQTT", "MQTT Subscription acknowledged.");
         break;
+    case MG_EV_MQTT_MSG:
     case MG_EV_MQTT_PUBLISH: {
-        print_logf(LOG_NOTICE, "MQTT", "MQTT Incoming message %.*s: %.*s", (int)msg->topic.len,
-                msg->topic.p, (int)msg->payload.len, msg->payload.p);
+        if (!ctx || !msg)
+            break;
+
+        print_logf(LOG_NOTICE, "MQTT",
+                "MQTT Incoming message %.*s: %.*s",
+                (int)msg->topic.len, msg->topic.p,
+                (int)msg->payload.len, msg->payload.p);
+
         for (size_t i = 0; i < ctx->num_subscriptions; i++) {
-            if (mg_mqtt_vmatch_topic_expression(ctx->subscriptions[i].topic, msg->topic)) {
+            if (mg_mqtt_vmatch_topic_expression(
+                    ctx->subscriptions[i].topic, msg->topic)) {
                 if (ctx->publish_callbacks[i])
                     ctx->publish_callbacks[i](&msg->topic, &msg->payload);
             }
@@ -109,7 +119,6 @@ static void mqtt_client_event(struct mg_connection *nc, int ev, void *ev_data)
         char const *error_string = NULL;
         ctx->connect_opts.error_string = &error_string;
         ctx->conn = mg_connect_opt(nc->mgr, ctx->address, mqtt_client_event, ctx->connect_opts);
-        fprintf(stderr, "DIAGNOSTIC: mg_connect_opt returned %p\n", (void *)ctx->conn);
         ctx->connect_opts.error_string = NULL;
         if (!ctx->conn) {
             print_logf(LOG_WARNING, "MQTT", "MQTT connect (%s) failed%s%s", ctx->address,
@@ -174,7 +183,6 @@ static mqtt_client_t *mqtt_client_init(struct mg_mgr *mgr, tls_opts_t *tls_opts,
     ctx->connect_opts.error_string = &error_string;
     print_logf(LOG_NOTICE, "MQTT", "DEBUG: Connecting to broker %s", ctx->address);
     ctx->conn = mg_connect_opt(mgr, ctx->address, mqtt_client_event, ctx->connect_opts);
-    fprintf(stderr, "DIAGNOSTIC: mg_connect_opt returned %p\n", (void *)ctx->conn);
     ctx->connect_opts.error_string = NULL;
     if (!ctx->conn) {
         print_logf(LOG_FATAL, "MQTT", "MQTT connect (%s) failed%s%s", ctx->address,
@@ -713,15 +721,9 @@ static void rfraw_received(const struct mg_str *topic, const struct mg_str *payl
 
 const char *input_mqtt_rfraw_config(const char *topic)
 {
-    fprintf(stderr, "DIAGNOSTIC: input_mqtt_rfraw_config called\n");
-    fprintf(stderr, "DIAGNOSTIC: active_mqtt = %p\n", (void *)active_mqtt);
-
     if (!active_mqtt) {
-        fprintf(stderr, "DIAGNOSTIC: active_mqtt is NULL\n");
         return "MQTT input couldn't be enabled without activating MQTT output";
     }
-
-    fprintf(stderr, "DIAGNOSTIC: subscribing to %s\n", topic);
 
     mqtt_client_subscribe(active_mqtt->mqc, topic, MG_MQTT_QOS(0), rfraw_received);
 
@@ -737,7 +739,6 @@ int input_mqtt_rfraw_read(pulse_data_t *data)
     active_pulse = data;
 
     do {
-        fprintf(stderr, "DIAGNOSTIC: entering mg_mgr_poll\n");
         mg_mgr_poll(active_mqtt->mqc->conn->mgr, 1000);
     } while (data->num_pulses == 0);
 
