@@ -669,20 +669,37 @@ static void rfraw_received(const struct mg_str *topic, const struct mg_str *payl
 {
     UNUSED(topic);
 
+    char json[4096];
     char buf[4096];
     int n = -1;
 
     if (!active_pulse)
         return;
 
-    if (sscanf(payload->p, " { \"%*1[Tt]%*1[Ii]%*1[Mm]%*1[Ee]\" : \"%*[^\"]\" , \"%*1[Rr]%*1[Ff]%*1[Rr]%*1[Aa]%*1[Ww]\" : { \"%*1[Dd]%*1[Aa]%*1[Tt]%*1[Aa]\" : \" %4095[0-9A-Fa-f ] \" } } %n", buf, &n) != 1)
+    if (payload->len >= sizeof(json)) {
+        print_log(LOG_WARNING, "MQTT", "RFRAW payload too large");
         return;
-    if ((size_t) n != payload->len)
+    }
+
+    memcpy(json, payload->p, payload->len);
+    json[payload->len] = '\0';
+
+    if (sscanf(json,
+            " { \"%*1[Tt]%*1[Ii]%*1[Mm]%*1[Ee]\" : \"%*[^\"]\" , "
+            "\"%*1[Rr]%*1[Ff]%*1[Rr]%*1[Aa]%*1[Ww]\" : { "
+            "\"%*1[Dd]%*1[Aa]%*1[Tt]%*1[Aa]\" : \" %4095[0-9A-Fa-f ] \" } } %n",
+            buf, &n) != 1 || (size_t)n != payload->len) {
+        print_log(LOG_WARNING, "MQTT", "RFRAW JSON parsing failed");
         return;
+    }
 
     if (!rfraw_parse(active_pulse, buf)) {
+        print_log(LOG_WARNING, "MQTT", "RFRAW data parsing failed");
         active_pulse->num_pulses = 0;
+        return;
     }
+
+    print_log(LOG_NOTICE, "MQTT", "RFRAW data parsed successfully");
 }
 
 const char *input_mqtt_rfraw_config(const char *topic)
