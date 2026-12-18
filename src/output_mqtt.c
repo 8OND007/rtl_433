@@ -707,12 +707,12 @@ static void rfraw_received(const struct mg_str *topic, const struct mg_str *payl
     print_log(LOG_NOTICE, "MQTT", "RFRAW data parsed successfully");
 }
 
-print_logf(LOG_NOTICE, "MQTT", "DEBUG: Subscribing to topic: %s", topic);
 const char *input_mqtt_rfraw_config(const char *topic)
 {
     if (!active_mqtt)
         return "MQTT input couldn't be enabled without activating MQTT output";
 
+    print_logf(LOG_NOTICE, "MQTT", "DEBUG: Subscribing to topic: %s", topic);    
     mqtt_client_subscribe(active_mqtt->mqc, topic, MG_MQTT_QOS(0), rfraw_received);
 
     return NULL;
